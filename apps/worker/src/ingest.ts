@@ -1,6 +1,6 @@
 import { env, type IngestionRun } from "@sibs/core";
-import { BudgetExceededError, finishIngestionRun, saveTweet, startIngestionRun, tweetBounds } from "@sibs/db";
-import { configFromEnv, XSource } from "@sibs/x-source";
+import { BudgetExceededError, finishIngestionRun, getMonthlySpend, saveTweet, startIngestionRun, tweetBounds } from "@sibs/db";
+import { configFromEnv, PAGE_SIZE, XSource } from "@sibs/x-source";
 
 interface IngestResult {
   fetched: number;
@@ -13,7 +13,9 @@ interface IngestResult {
  * 2) Com o orçamento que sobrar, continua baixando o histórico para trás.
  */
 export async function ingest(username: string): Promise<IngestResult> {
-  const x = new XSource(configFromEnv());
+  const config = configFromEnv();
+  const x = new XSource(config);
+  await logBudget(config);
   const { newest, oldest } = (await tweetBounds()) ?? {};
 
   const run: IngestionRun = {
@@ -74,6 +76,7 @@ export async function ingest(username: string): Promise<IngestResult> {
     if (err instanceof BudgetExceededError) {
       run.stoppedReason = "budget";
       run.error = err.message;
+      console.warn(`[coleta] parou pelo orçamento: ${err.message}`);
     } else {
       run.stoppedReason = "error";
       run.error = err instanceof Error ? err.message : String(err);
@@ -86,6 +89,19 @@ export async function ingest(username: string): Promise<IngestResult> {
 
   return { fetched: run.fetched, conversationIds: [...conversationIds], stoppedReason: run.stoppedReason };
 }
+
+/** Mostra quanto do orçamento da X já foi usado no mês e quanto cada página reserva. */
+async function logBudget({ monthlyBudgetBrl, costPerTweetBrl, costPerRequestBrl }: ReturnType<typeof configFromEnv>) {
+  const spent = await getMonthlySpend("x");
+  const perPage = costPerRequestBrl + PAGE_SIZE * costPerTweetBrl;
+  console.log(
+    `[coleta] orçamento X: R$ ${brl(spent)} de R$ ${brl(monthlyBudgetBrl)} (X_MONTHLY_BUDGET_BRL) · ` +
+      `R$ ${brl(costPerTweetBrl, 4)}/tweet (X_COST_PER_TWEET_BRL) · R$ ${brl(costPerRequestBrl, 4)}/requisição (X_COST_PER_REQUEST_BRL) · ` +
+      `cada página reserva R$ ${brl(perPage)}, sobram R$ ${brl(monthlyBudgetBrl - spent)}`,
+  );
+}
+
+const brl = (n: number, digits = 2) => n.toFixed(digits);
 
 function logPage(step: string, tweets: { createdAt: Date }[], keepGoing: boolean, token: string | undefined) {
   const oldest = tweets.at(-1)?.createdAt.toISOString().slice(0, 10) ?? "—";

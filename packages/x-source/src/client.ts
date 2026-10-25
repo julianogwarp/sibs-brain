@@ -2,7 +2,7 @@ import { env, requireEnv, type Tweet } from "@sibs/core";
 import { adjustSpend, reserveBudget } from "@sibs/db";
 
 const API = "https://api.x.com/2";
-const PAGE_SIZE = 100; // máximo permitido em /users/:id/tweets
+export const PAGE_SIZE = 100; // máximo permitido em /users/:id/tweets
 
 export interface XSourceConfig {
   bearerToken: string;
