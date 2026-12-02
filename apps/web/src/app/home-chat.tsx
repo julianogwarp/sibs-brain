@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowUp, ChevronRight, Hash, RotateCcw, Square } from "lucide-react";
+import { NEW_CHAT_EVENT } from "@/components/header-menu";
 import { cn } from "@/lib/utils";
 import type { Category } from "@/lib/wiki";
 import type { AskEvent } from "./api/perguntar/route";
@@ -99,6 +100,12 @@ export function HomeChat({ categories, updatedAt }: { categories: Category[]; up
     setDraft("");
     window.scrollTo({ top: 0 });
   }
+
+  // "Início" no menu do topo, clicado já na home
+  useEffect(() => {
+    window.addEventListener(NEW_CHAT_EVENT, reset);
+    return () => window.removeEventListener(NEW_CHAT_EVENT, reset);
+  });
 
   const composer = (
     <Composer

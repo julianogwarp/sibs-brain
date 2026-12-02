@@ -7,6 +7,9 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+/** Disparado ao clicar em "Início" já estando em /: a home volta para a tela inicial do chat. */
+export const NEW_CHAT_EVENT = "sibs:new-chat";
+
 const ITEMS = [
   { href: "/", label: "Início" },
   { href: "/wiki", label: "Categorias" },
@@ -55,7 +58,11 @@ export function HeaderMenu() {
               key={item.href}
               href={item.href}
               role="menuitem"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                setOpen(false);
+                // Link para a própria página não remonta a home: avisa o chat para recomeçar
+                if (item.href === "/" && pathname === "/") window.dispatchEvent(new Event(NEW_CHAT_EVENT));
+              }}
               className="block rounded-lg px-3 py-2 text-foreground no-underline hover:bg-accent hover:no-underline"
             >
               {item.label}
